@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:3000/api/products";
+const API_BASE_URL = "/api/products";
 
 // 1. Obtener todos los productos (Endpoint: api/products)
 export async function getProducts() {
