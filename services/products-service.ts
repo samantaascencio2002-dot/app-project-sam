@@ -45,3 +45,29 @@ export async function saveProduct(productData: any) {
 
   return res.json();
 }
+// 5. Actualizar un producto por ID
+export async function updateProduct(
+  id: string | number,
+  productData: any
+) {
+  const res = await fetch(`${API_BASE_URL}/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(productData),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+
+    throw new Error(
+      errorData.message ||
+      errorData.error ||
+      "No se pudo actualizar el producto"
+    );
+  }
+
+  return res.json();
+}
