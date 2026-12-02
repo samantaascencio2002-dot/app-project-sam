@@ -1,4 +1,4 @@
-import { getProducts } from "@/services/products-service";
+import { getAllProducts } from "@/app/api/products/dataSource";
 import Link from "next/link";
 import { Card } from "@heroui/react";
 
@@ -15,12 +15,13 @@ export default async function ProductsPage({
     query = "";
   }
 
-  let products = [];
-  try {
-    products = await getProducts();
-  } catch (e) {
-    products = [];
-  }
+  let products: Awaited<ReturnType<typeof getAllProducts>> = [];
+try {
+  products = await getAllProducts();
+} catch (e) {
+  console.error("Error al cargar productos:", e);
+  products = [];
+}
 
   const safeProducts = Array.isArray(products) ? products : [];
   
