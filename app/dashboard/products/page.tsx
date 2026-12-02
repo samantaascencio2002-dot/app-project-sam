@@ -1,6 +1,8 @@
+
 import Link from "next/link";
 import { getAllProducts } from "../../api/products/dataSource";
 import { Table } from "@heroui/react";
+import { DeleteButton } from "./components/DeleteButton";
 
 export default async function ProductsPage() {
     const productsData = await getAllProducts();
@@ -35,20 +37,37 @@ export default async function ProductsPage() {
                         <Table.Body>
                             {productsData.map((product) => (
                                 <Table.Row key={product.id}>
-                                    <Table.Cell>{product.name}</Table.Cell>
-                                    <Table.Cell>{product.brand}</Table.Cell>
+                                    <Table.Cell>
+                                        {product.name}
+                                    </Table.Cell>
+
+                                    <Table.Cell>
+                                        {product.brand}
+                                    </Table.Cell>
+
                                     <Table.Cell>
                                         ${product.price} {product.currency}
                                     </Table.Cell>
-                                    <Table.Cell>{product.stock}</Table.Cell>
-                                    <Table.Cell>{product.rating}</Table.Cell>
+
                                     <Table.Cell>
-                                        <Link
-                                            href={`/dashboard/products/${product.id}`}
-                                            className="text-blue-600 hover:underline"
-                                        >
-                                            Editar
-                                        </Link>
+                                        {product.stock}
+                                    </Table.Cell>
+
+                                    <Table.Cell>
+                                        {product.rating}
+                                    </Table.Cell>
+
+                                    <Table.Cell>
+                                        <div className="flex items-center gap-4">
+                                            <Link
+                                                href={`/dashboard/products/${product.id}`}
+                                                className="text-blue-600 hover:underline"
+                                            >
+                                                Editar
+                                            </Link>
+
+                                            <DeleteButton id={product.id} />
+                                        </div>
                                     </Table.Cell>
                                 </Table.Row>
                             ))}
