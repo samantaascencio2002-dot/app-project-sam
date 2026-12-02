@@ -1,6 +1,11 @@
 
 import { NextResponse } from "next/server";
-import { getProductByid } from "../dataSource";
+import {
+  getProductByid,
+  updateProduct,
+  deleteProduct,
+} from "../dataSource";
+import { createClient } from "@/utils/supabase/server";
 
 interface RouteParams {
   params: Promise<{
@@ -8,7 +13,7 @@ interface RouteParams {
   }>;
 }
 
-// GET: Obtener un producto por ID
+// GET: Consultar producto
 export async function GET(
   request: Request,
   { params }: RouteParams
@@ -19,7 +24,7 @@ export async function GET(
 
     if (!Number.isSafeInteger(productId) || productId <= 0) {
       return NextResponse.json(
-        { error: true, message: "ID incorrecto" },
+        { error: "ID incorrecto" },
         { status: 400 }
       );
     }
@@ -28,7 +33,7 @@ export async function GET(
 
     if (!product) {
       return NextResponse.json(
-        { error: true, message: "Producto no existe" },
+        { error: "Producto no existe" },
         { status: 404 }
       );
     }
@@ -36,33 +41,122 @@ export async function GET(
     return NextResponse.json(product);
 
   } catch (error) {
-    console.error("Error al obtener producto:", error);
-
     return NextResponse.json(
-      { error: true, message: "Error al obtener producto" },
+      { error: "Error al obtener producto" },
       { status: 500 }
     );
   }
 }
 
-// PUT: Actualización pendiente de autorización
-export async function PUT() {
-  return NextResponse.json(
-    {
-      error: true,
-      message: "Actualización no autorizada"
-    },
-    { status: 403 }
-  );
+// PUT: Actualizar producto
+export async function PUT(
+  request: Request,
+  { params }: RouteParams
+) {
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: "Debes iniciar sesión" },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await params;
+    const productId = Number(id);
+
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+      return NextResponse.json(
+        { error: "ID incorrecto" },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+
+    const updated = await updateProduct(productId, {
+      name: body.name,
+      brand: body.brand,
+      description: body.description,
+      price: body.price,
+      currency: body.currency,
+      stock: body.stock,
+      rating: body.rating,
+      cover: body.cover,
+      images: body.images,
+    });
+
+    return NextResponse.json(updated);
+
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      { error: "Error al actualizar producto" },
+      { status: 500 }
+    );
+  }
 }
 
-// DELETE: Eliminación pendiente de autorización
-export async function DELETE() {
-  return NextResponse.json(
-    {
-      error: true,
-      message: "Eliminación no autorizada"
-    },
-    { status: 403 }
-  );
+// DELETE: Eliminar producto
+export async function DELETE(
+  request: Request,
+  { params }: RouteParams
+) {
+  try {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: "Debes iniciar sesión" },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await params;
+    const productId = Number(id);
+
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+      return NextResponse.json(
+        { error: "ID incorrecto" },
+        { status: 400 }
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("Products")
+      .delete()
+      .eq("id", productId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { error: "Producto inexistente o sin permiso para eliminar" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Producto eliminado correctamente",
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      { error: "Error al eliminar producto" },
+      { status: 500 }
+    );
+  }
 }
