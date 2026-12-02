@@ -1,79 +1,204 @@
+
 "use client";
 
-import React, { SyntheticEvent } from "react";
-import { saveProduct } from "@/services/products-service";// Ajusta la ruta de importación según donde tengas tu service
+import React, { useState, FormEvent } from "react";
+import { saveProduct } from "@/services/products-service";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface Props {
-    product?: any;
+  product?: any;
 }
 
 export function ProductForm({ product }: Props) {
-    function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        const productData = Object.fromEntries(formData);
+  const router = useRouter();
+  const [image, setImage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-        console.log('Datos:', productData);
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
 
-        // Enviar productData al backend a través de la función de servicio
-        saveProduct(productData as any)
-            .then((result) => {
-                console.log(result);
+    const formData = new FormData(e.currentTarget);
 
-                if (result) {
-                    // Preferible usar TOAST
-                    alert("Producto guardado");
-                    // Redireccionar a /products
-                }
-            })
-            .catch((error) => {
-                console.log(error);
-                alert(`Error al guardar producto: ${error.message}`);
-            });
+    const productData = {
+      name: String(formData.get("name")).trim(),
+      brand: String(formData.get("brand")).trim(),
+      description: String(formData.get("description")),
+      price: Number(formData.get("price")),
+      currency: String(formData.get("currency")),
+      stock: Number(formData.get("stock")),
+      rating: Number(formData.get("rating")),
+      cover: image,
+      images: image ? [image] : [],
+    };
+
+    try {
+      setLoading(true);
+
+      await saveProduct(productData);
+
+      alert("Producto registrado correctamente");
+
+      router.push("/dashboard/products");
+      router.refresh();
+
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Error al guardar el producto"
+      );
+    } finally {
+      setLoading(false);
     }
+  }
 
-    return (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 max-w-md mx-auto">
-            <h2 className="text-xl font-bold">Registrar Producto</h2>
-            
-            <div className="flex flex-col gap-1">
-                <label htmlFor="name">Nombre del producto:</label>
-                <input 
-                    type="text" 
-                    name="name" 
-                    id="name" 
-                    required 
-                    className="border p-2 rounded"
-                />
-            </div>
+  const inputStyle =
+    "w-full bg-zinc-900 border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-emerald-500";
 
-            <div className="flex flex-col gap-1">
-                <label htmlFor="price">Precio:</label>
-                <input 
-                    type="number" 
-                    name="price" 
-                    id="price" 
-                    step="0.01" 
-                    required 
-                    className="border p-2 rounded"
-                />
-            </div>
+  return (
+    <div className="max-w-2xl mx-auto p-6">
 
-            <div className="flex flex-col gap-1">
-                <label htmlFor="description">Descripción:</label>
-                <textarea 
-                    name="description" 
-                    id="description" 
-                    className="border p-2 rounded"
-                />
-            </div>
+      <Link
+        href="/dashboard/products"
+        className="text-gray-400 hover:text-white"
+      >
+        ← Regresar a administración
+      </Link>
 
-            <button 
-                type="submit" 
-                className="bg-blue-600 text-white p-2 rounded font-semibold hover:bg-blue-700"
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-5 mt-6 bg-zinc-950 border border-gray-800 rounded-2xl p-6"
+      >
+
+        <h2 className="text-3xl font-bold text-white">
+          Registrar nuevo producto
+        </h2>
+
+        <p className="text-gray-400">
+          Completa la información del producto.
+        </p>
+
+        <div>
+          <label>Nombre del producto</label>
+          <input
+            type="text"
+            name="name"
+            placeholder="Ej. Laptop Lenovo"
+            required
+            className={inputStyle}
+          />
+        </div>
+
+        <div>
+          <label>Marca</label>
+          <input
+            type="text"
+            name="brand"
+            placeholder="Ej. Lenovo"
+            required
+            className={inputStyle}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+
+          <div>
+            <label>Precio</label>
+            <input
+              type="number"
+              name="price"
+              min="0"
+              step="0.01"
+              required
+              className={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label>Moneda</label>
+            <select
+              name="currency"
+              defaultValue="MXN"
+              className={inputStyle}
             >
-                Guardar Producto
-            </button>
-        </form>
-    );
+              <option value="MXN">MXN</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+
+          <div>
+            <label>Existencias</label>
+            <input
+              type="number"
+              name="stock"
+              min="0"
+              step="1"
+              defaultValue="0"
+              required
+              className={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label>Calificación</label>
+            <input
+              type="number"
+              name="rating"
+              min="0"
+              max="5"
+              step="0.1"
+              defaultValue="0"
+              required
+              className={inputStyle}
+            />
+          </div>
+
+        </div>
+
+        <div>
+          <label>URL de la imagen</label>
+          <input
+            type="url"
+            name="image"
+            placeholder="https://..."
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            className={inputStyle}
+          />
+        </div>
+
+        {/* Vista previa */}
+        {image && (
+          <div className="bg-white rounded-xl p-4">
+            <img
+              src={image}
+              alt="Vista previa del producto"
+              className="w-full h-56 object-contain"
+            />
+          </div>
+        )}
+
+        <div>
+          <label>Descripción del producto</label>
+          <textarea
+            name="description"
+            rows={4}
+            placeholder="Escribe las características del producto..."
+            required
+            className={inputStyle}
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-3 rounded-xl disabled:opacity-50"
+        >
+          {loading ? "Guardando..." : "Guardar producto"}
+        </button>
+
+      </form>
+    </div>
+  );
 }
