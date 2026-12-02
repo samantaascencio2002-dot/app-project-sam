@@ -71,3 +71,16 @@ export async function updateProduct(
 
   return res.json();
 }
+// 6. Eliminar un producto por ID
+export async function deleteProduct(id: string | number) {
+  const res = await fetch(`${API_BASE_URL}/${id}`, {
+    method: "DELETE",
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    throw new Error("No se pudo eliminar el producto");
+  }
+
+  return res.json();
+}
