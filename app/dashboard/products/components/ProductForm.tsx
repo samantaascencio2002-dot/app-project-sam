@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, FormEvent } from "react";
-import { saveProduct } from "@/services/products-service";
+import { saveProduct, updateProduct } from "@/services/products-service";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -12,7 +12,13 @@ interface Props {
 
 export function ProductForm({ product }: Props) {
   const router = useRouter();
-  const [image, setImage] = useState("");
+
+  const isEditing = Boolean(product?.id);
+
+  const [image, setImage] = useState(
+    product?.cover || product?.images?.[0] || ""
+  );
+
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -29,15 +35,23 @@ export function ProductForm({ product }: Props) {
       stock: Number(formData.get("stock")),
       rating: Number(formData.get("rating")),
       cover: image,
-      images: image ? [image] : [],
+      images: image
+        ? [image, ...(product?.images || []).filter(
+            (url: string) => url !== image
+          )]
+        : [],
     };
 
     try {
       setLoading(true);
 
-      await saveProduct(productData);
-
-      alert("Producto registrado correctamente");
+      if (isEditing) {
+        await updateProduct(product.id, productData);
+        alert("Producto actualizado correctamente");
+      } else {
+        await saveProduct(productData);
+        alert("Producto registrado correctamente");
+      }
 
       router.push("/dashboard/products");
       router.refresh();
@@ -72,11 +86,15 @@ export function ProductForm({ product }: Props) {
       >
 
         <h2 className="text-3xl font-bold text-white">
-          Registrar nuevo producto
+          {isEditing
+            ? "Editar producto"
+            : "Registrar nuevo producto"}
         </h2>
 
         <p className="text-gray-400">
-          Completa la información del producto.
+          {isEditing
+            ? "Modifica la información del producto."
+            : "Completa la información del producto."}
         </p>
 
         <div>
@@ -84,6 +102,7 @@ export function ProductForm({ product }: Props) {
           <input
             type="text"
             name="name"
+            defaultValue={product?.name || ""}
             placeholder="Ej. Laptop Lenovo"
             required
             className={inputStyle}
@@ -95,6 +114,7 @@ export function ProductForm({ product }: Props) {
           <input
             type="text"
             name="brand"
+            defaultValue={product?.brand || ""}
             placeholder="Ej. Lenovo"
             required
             className={inputStyle}
@@ -110,6 +130,7 @@ export function ProductForm({ product }: Props) {
               name="price"
               min="0"
               step="0.01"
+              defaultValue={product?.price ?? ""}
               required
               className={inputStyle}
             />
@@ -119,7 +140,7 @@ export function ProductForm({ product }: Props) {
             <label>Moneda</label>
             <select
               name="currency"
-              defaultValue="MXN"
+              defaultValue={product?.currency || "MXN"}
               className={inputStyle}
             >
               <option value="MXN">MXN</option>
@@ -134,7 +155,7 @@ export function ProductForm({ product }: Props) {
               name="stock"
               min="0"
               step="1"
-              defaultValue="0"
+              defaultValue={product?.stock ?? 0}
               required
               className={inputStyle}
             />
@@ -148,7 +169,7 @@ export function ProductForm({ product }: Props) {
               min="0"
               max="5"
               step="0.1"
-              defaultValue="0"
+              defaultValue={product?.rating ?? 0}
               required
               className={inputStyle}
             />
@@ -168,7 +189,6 @@ export function ProductForm({ product }: Props) {
           />
         </div>
 
-        {/* Vista previa */}
         {image && (
           <div className="bg-white rounded-xl p-4">
             <img
@@ -184,6 +204,7 @@ export function ProductForm({ product }: Props) {
           <textarea
             name="description"
             rows={4}
+            defaultValue={product?.description || ""}
             placeholder="Escribe las características del producto..."
             required
             className={inputStyle}
@@ -195,7 +216,11 @@ export function ProductForm({ product }: Props) {
           disabled={loading}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-3 rounded-xl disabled:opacity-50"
         >
-          {loading ? "Guardando..." : "Guardar producto"}
+          {loading
+            ? "Guardando..."
+            : isEditing
+              ? "Actualizar producto"
+              : "Guardar producto"}
         </button>
 
       </form>
