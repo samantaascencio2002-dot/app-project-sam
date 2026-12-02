@@ -4,7 +4,7 @@ import { Product } from "./data";
 export async function getAllProducts(query?: string | null): Promise<Product[]> {
     const supabase = await createClient();
 
-    let request = supabase.from("products").select("*");
+    let request = supabase.from("Products").select("*");
 
     if (query) {
         request = request.or(
@@ -28,7 +28,7 @@ export async function getProductByid(id: number): Promise<Product | null> {
     const supabase = await createClient();
 
     const { data, error } = await supabase
-        .from("products")
+        .from("Products")
         .select("*")
         .eq("id", id)
         .maybeSingle();
@@ -47,7 +47,7 @@ export async function createProduct(
     const supabase = await createClient();
 
     const { data, error } = await supabase
-        .from("products")
+        .from("Products")
         .insert([productData])
         .select()
         .single();
@@ -67,7 +67,7 @@ export async function updateProduct(
     const supabase = await createClient();
 
     const { data, error } = await supabase
-        .from("products")
+        .from("Products")
         .update(productData)
         .eq("id", id)
         .select()
@@ -85,7 +85,7 @@ export async function deleteProduct(id: number): Promise<boolean> {
     const supabase = await createClient();
 
     const { error } = await supabase
-        .from("products")
+        .from("Products")
         .delete()
         .eq("id", id);
 
